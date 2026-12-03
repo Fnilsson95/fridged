@@ -1,6 +1,5 @@
 """Event shapes for API responses"""
 
-
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
@@ -18,6 +17,7 @@ class EventProduct(BaseModel):
     name: str | None
     brand: str | None
 
+
 class EventOut(BaseModel):
     """One recorded scan"""
 
@@ -33,9 +33,10 @@ class EventOut(BaseModel):
     reverted_at: str | None
     product: EventProduct
 
+
 class EventPage(BaseModel):
     """One page of events, newest first
-    
+
     "next_cursor" is None on the last page. To fetch next page,
     send it back as the "cursor" query parameter
     """

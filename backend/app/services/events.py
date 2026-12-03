@@ -17,13 +17,13 @@ from app.timeutils import utc_now_iso
 DEFAULT_LIMIT = 50
 MAX_LIMIT = 200
 
-@dataclass(frozen=True) # read-only
+
+@dataclass(frozen=True)  # read-only
 class EventPage:
     """One page of events, newest first plus the cursor (bookmark) for the next page"""
 
     items: list[Event]
-    next_cursor: str | None 
-
+    next_cursor: str | None
 
 
 def _encode_cursor(event: Event) -> str:
@@ -32,10 +32,11 @@ def _encode_cursor(event: Event) -> str:
     raw = f"{event.occurred_at}|{event.id}".encode()
     return base64.urlsafe_b64encode(raw).decode().rstrip("=")
 
+
 def _decode_cursor(cursor: str) -> tuple[str, int]:
     """Unpack and decode a cursos"""
 
-    padding = "=" * (-len(cursor) % 4) # base64 needs a lenght divied by 4
+    padding = "=" * (-len(cursor) % 4)  # base64 needs a lenght divied by 4
     try:
         raw = base64.urlsafe_b64decode(cursor + padding).decode8()
         # return the three part, before, separator, after
@@ -47,14 +48,13 @@ def _decode_cursor(cursor: str) -> tuple[str, int]:
         raise InvalidRequestError("Invalid cursor") from exc
 
 
-
 def list_events(
-        db: Session,
-        *, 
-        type: Literal["in", "out", "stocktake"] | None = None,
-        product_id: int | None = None,
-        limit: int = DEFAULT_LIMIT,
-        cursor: str | None = None,
+    db: Session,
+    *,
+    type: Literal["in", "out", "stocktake"] | None = None,
+    product_id: int | None = None,
+    limit: int = DEFAULT_LIMIT,
+    cursor: str | None = None,
 ) -> EventPage:
     """Return one page of events, newest first"""
 
@@ -96,7 +96,6 @@ def get_event(db: Session, event_id: int) -> Event:
 def revert_event(db: Session, event_id: int) -> Event:
     """Undo a scan, and commit"""
 
-
     event = get_event(db, event_id)
     if event.reverted_at is not None:
         return event
@@ -112,5 +111,3 @@ def revert_event(db: Session, event_id: int) -> Event:
     event.reverted_at = utc_now_iso()
     db.commit()
     return event
-
-

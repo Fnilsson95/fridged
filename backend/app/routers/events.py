@@ -1,6 +1,5 @@
 """Event endpoints - history and undo"""
 
-
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Query
@@ -10,6 +9,7 @@ from app.schemas.events import EventOut, EventPage
 from app.services import events as event_service
 
 router = APIRouter(prefix="/api", tags=["events"])
+
 
 @router.get("/events")
 def list_events(
@@ -28,6 +28,7 @@ def list_events(
         items=[EventOut.model_validate(event) for event in page.items],
         next_cursor=page.next_cursor,
     )
+
 
 @router.post("/events/{event_id}/revert")
 def revert_event(event_id: int, db: DbSession) -> EventOut:
