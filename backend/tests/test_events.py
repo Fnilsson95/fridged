@@ -111,7 +111,6 @@ def test_invalid_limit_is_rejected(client, limit):
     assert client.get(f"/api/events?limit={limit}").status_code == 422
 
 
-
 def test_undoing_an_out_puts_the_package_back(client, scan):
     scan("in", COKE)
     out = scan("out", COKE)
