@@ -38,7 +38,7 @@ def _decode_cursor(cursor: str) -> tuple[str, int]:
 
     padding = "=" * (-len(cursor) % 4)  # base64 needs a lenght divied by 4
     try:
-        raw = base64.urlsafe_b64decode(cursor + padding).decode8()
+        raw = base64.urlsafe_b64decode(cursor + padding).decode()
         # return the three part, before, separator, after
         occurred_at, separator, event_id = raw.rpartition("|")
         if not separator:
