@@ -13,7 +13,7 @@ Conventions:
 """
 
 from sqlalchemy import CheckConstraint, ForeignKey, Index, MetaData
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 from app.timeutils import utc_now_iso
 
@@ -98,3 +98,6 @@ class Event(Base):
     occurred_at: Mapped[str]  # when it was scanned (device clock, UTC)
     received_at: Mapped[str] = mapped_column(default=utc_now_iso)  # when the backend got it
     reverted_at: Mapped[str | None]  # set by undo. NULL = the event counts
+
+    # The product this scan belongs to. Doesn't create new column
+    product: Mapped["Product"] = relationship()
