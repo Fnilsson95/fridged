@@ -185,3 +185,7 @@ def test_undone_scans_leave_the_totals_alone(client, db, scan):
     [product] = client.get("/api/products").json()
     assert product["stock"] == 1
     assert product["scan_count"] == 1
+
+
+def test_revert_missing_event_is_404(client):
+    assert client.post("/api/events/999/revert").status_code == 404
