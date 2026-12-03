@@ -5,28 +5,34 @@ the device only talk to this API.
 
 ## Requirements
 
-- Python 3.11+ (`python3 --version`)
+- [uv](https://docs.astral.sh/uv/) for dependencies and virtual environments.
+- Python 3.11 or newer. `uv` installs a suitable one if you don't have it.
 
 ## First-time setup
 
 ```bash
 cd backend
-uv sync # creates .venv and installs the exact locked versions
-source .venv/bin/activate
-alembic upgrade head          # creates fridged.db with the tables
+uv sync                 # creates .venv and installs the exact locked versions
+uv run alembic upgrade head   # creates fridged.db with the tables
 ```
 
-## Every new terminal
+## Running commands
+
+`uv run <command>` uses the project's environment without activating anything,
+which is what CI does too:
 
 ```bash
-cd backend
-source .venv/bin/activate     # the prompt should start with (.venv)
+uv run pytest
+uv run ruff check .
 ```
+
+If you prefer an activated shell, `source .venv/bin/activate` also works and
+then the `uv run` prefix can be dropped. The examples below use `uv run`.
 
 ## Run the API
 
 ```bash
-uvicorn app.main:app --reload
+uv run uvicorn app.main:app --reload
 ```
 
 - Health check: http://localhost:8000/api/health
@@ -37,39 +43,62 @@ uvicorn app.main:app --reload
 ## Tests
 
 ```bash
-pytest                  # all tests
-pytest -x               # stop at the first failure
-pytest -k unknown       # only tests with "unknown" in the name
+uv run pytest                  # all tests
+uv run pytest -x               # stop at the first failure
+uv run pytest -k unknown       # only tests with "unknown" in the name
+uv run pytest --tb=short       # shorter tracebacks
+uv run pytest --cov            # with coverage, as CI runs it
 ```
+
+Coverage settings live in `pyproject.toml`. The build fails below 95%, and
+branch coverage is on, so both sides of every `if` need exercising. `--cov`
+lists the lines that were never run.
 
 ## Lint and format
 
 ```bash
-ruff check . --fix
-ruff format .
+uv run ruff check . --fix
+uv run ruff format .
 ```
 
-Run both before every commit.
+Run both before every commit, or CI will fail on them.
 
 ## Database and migrations
 
 ```bash
-alembic revision --autogenerate -m "describe the change"   # then READ the new file
-alembic upgrade head        # apply all migrations
-alembic downgrade -1        # undo the last one
-alembic current             # which migration the database is on
-alembic history             # list of migrations
+uv run alembic revision --autogenerate -m "describe the change"   # then READ the new file
+uv run alembic upgrade head        # apply all migrations
+uv run alembic downgrade -1        # undo the last one
+uv run alembic current             # which migration the database is on
+uv run alembic history             # list of migrations
+uv run alembic check               # do the migrations match the models?
 
 sqlite3 fridged.db ".schema"                          # show the tables
 sqlite3 fridged.db "SELECT * FROM products;"          # look at data
 ```
 
+Changing a model does nothing to an existing database until a migration is
+generated and applied. `alembic check` is what CI uses to catch a forgotten one.
+
 Reset the development database (deletes all data):
 
 ```bash
 rm -f fridged.db fridged.db-wal fridged.db-shm
-alembic upgrade head
+uv run alembic upgrade head
 ```
+
+## Dependencies
+
+```bash
+uv add <package>           # add a runtime dependency
+uv add --dev <package>     # add a development-only dependency
+uv lock --upgrade          # refresh the locked versions
+uv sync                    # install whatever the lockfile says
+```
+
+`uv.lock` is committed and is the source of truth for versions. CI runs
+`uv sync --locked`, which fails if the lockfile doesn't match `pyproject.toml`,
+so commit both together whenever a dependency changes.
 
 ## Configuration
 
@@ -80,34 +109,5 @@ Environment variables (or a local `.env`, not committed):
 | `FRIDGED_DATABASE_URL` | `sqlite:///./fridged.db` |
 | `FRIDGED_TIMEZONE`     | `Europe/Stockholm`       |
 
-Always start uvicorn, alembic and sqlite3 from `backend/`, since the default
-database path is relative.
-
-## Layout
-
-Each Python file starts with a docstring describing its purpose, who uses it
-and its gotchas. Hover over a name in VS Code to read it.
-
-| Path                     | What it is                                                      |
-| ------------------------ | --------------------------------------------------------------- |
-| `pyproject.toml`         | Package name, dependencies, pytest and ruff settings            |
-| `app/__init__.py`        | Marks `app/` as a Python package                                |
-| `app/main.py`            | Creates the FastAPI app and registers the routes                |
-| `app/config.py`          | Settings, read from `FRIDGED_*` environment variables or `.env` |
-| `app/db.py`              | Engine, SQLite settings, and one session per request (`get_db`) |
-| `app/models.py`          | The `products` and `events` tables and their rules              |
-| `alembic.ini`            | Alembic config (generated, rarely edited)                       |
-| `alembic/env.py`         | Connects Alembic to the models and the app's database URL       |
-| `alembic/script.py.mako` | Template for new migration files (generated)                    |
-| `alembic/versions/`      | Migrations, one file per schema change                          |
-| `tests/conftest.py`      | Fixtures: temporary database, session, test client              |
-| `tests/test_health.py`   | Health endpoint test                                            |
-| `tests/test_models.py`   | Tests for the database rules                                    |
-
-## Troubleshooting
-
-| Symptom                                 | Fix                                                           |
-| --------------------------------------- | ------------------------------------------------------------- |
-| `command not found: alembic` / `pytest` | Activate the venv                                             |
-| `No module named 'app'`                 | Run from `backend/`; reinstall with `pip install -e ".[dev]"` |
-| `no such table`                         | Run `alembic upgrade head` from `backend/`                    |
+Always run uvicorn, alembic and sqlite3 from `backend/`, since the default
+database path is relative to the folder you start from.
