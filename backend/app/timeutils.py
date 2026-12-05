@@ -34,7 +34,7 @@ def utc_now_iso() -> str:
     return to_utc_iso(datetime.now(UTC))
 
 
-def local_zone() -> ZoneInfo: 
+def local_zone() -> ZoneInfo:
     """The time zone reporting periods are measured in"""
     return ZoneInfo(settings.timezone)
 
@@ -80,10 +80,10 @@ def period_end_date(period: Period, start: date) -> date:
 
 
 def period_bounds(
-        period: Period, *, now: datetime | None = None, offset: int = 0
+    period: Period, *, now: datetime | None = None, offset: int = 0
 ) -> tuple[str, str]:
     """Half-open UTC range [start, end] covering one period
-    
+
     Half-open means an event exactly at the end boundary belongs to the next period
     """
 
@@ -98,8 +98,7 @@ def recent_weeks(count: int, *, now: datetime | None = None) -> list[tuple[date,
 
     count = max(1, count)
     weeks = []
-    for offset in range(-(count -1), 1):
+    for offset in range(-(count - 1), 1):
         monday = period_start_date("week", now=now, offset=offset)
         weeks.append((monday, _midnight_utc(monday), _midnight_utc(monday + timedelta(days=7))))
     return weeks
-
