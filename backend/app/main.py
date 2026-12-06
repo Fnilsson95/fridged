@@ -11,7 +11,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from app.errors import ConflictError, DomainError, InvalidRequestError, NotFoundError
-from app.routers import events, health, products, scans
+from app.routers import events, health, products, scans, summary
 
 # Application - title appears at the top of docs and openapi.json
 app = FastAPI(title="fridged")
@@ -20,6 +20,7 @@ app.include_router(health.router)
 app.include_router(scans.router)
 app.include_router(products.router)
 app.include_router(events.router)
+app.include_router(summary.router)
 
 
 @app.exception_handler(DomainError)
