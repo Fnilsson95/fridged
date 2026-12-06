@@ -56,7 +56,7 @@ def _shift_month(first_of_month: date, months: int) -> date:
     """Move a 1st-of-motnh date by a number of month in either directions"""
 
     # Count months since year 0 so the arithmetic wraps years by itself
-    total = first_of_month.year * 12 + (first_of_month - 1) + months
+    total = first_of_month.year * 12 + (first_of_month.month - 1) + months
     year, month_index = divmod(total, 12)
     return date(year, month_index + 1, 1)
 
@@ -68,7 +68,7 @@ def period_start_date(period: Period, *, now: datetime | None = None, offset: in
     if period == "week":
         monday = today - timedelta(days=today.weekday())
         return monday + timedelta(weeks=offset)
-    return _shift_month(today.replay(day=1), offset)
+    return _shift_month(today.replace(day=1), offset)
 
 
 def period_end_date(period: Period, start: date) -> date:
