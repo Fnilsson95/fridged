@@ -1,11 +1,11 @@
 import { Route, Routes } from "react-router-dom";
+
 import BottomNav from "@/components/BottomNav";
 import DashboardPage from "@/features/dashboard/DashboardPage";
-import InventoryPage from "@/features/inventory/InventoryPage";
-import NeedsPricePage from "@/features/needs-price/NeedsPricePage";
-import ShoppingPage from "@/features/shopping/ShoppingPage";
 import HistoryPage from "@/features/history/HistoryPage";
+import InventoryPage from "@/features/inventory/InventoryPage";
 import ProductPage from "@/features/products/ProductPage";
+import UnknownPage from "@/features/unknown/UnknownPage";
 
 export default function App() {
   return (
@@ -14,8 +14,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<DashboardPage />} />
           <Route path="/inventory" element={<InventoryPage />} />
-          <Route path="/needs-price" element={<NeedsPricePage />} />
-          <Route path="/shopping" element={<ShoppingPage />} />
+          <Route path="/unknown" element={<UnknownPage />} />
           <Route path="/history" element={<HistoryPage />} />
           <Route path="/products/:id" element={<ProductPage />} />
         </Routes>
