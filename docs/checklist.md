@@ -66,13 +66,13 @@ Commit style: `feat:`, `fix:`, `test:`, `docs:`, `chore:`. No AI references or c
   - [x] Handling an unknown item requires name, brand, price (422 otherwise)
   - [x] One transaction: set fields, `status='known'`, backfill `unit_price_ore` on `in`/`out` events where it is NULL
   - [x] Editing a known product's price changes only future events
-- [ ] `GET /api/events` with filters `type`, `product_id` and cursor pagination
-- [ ] `POST /api/events/{id}/revert` (sets `reverted_at`; refuses if the revert would make stock negative, or decide the rule and document it)
-- [ ] `GET /api/summary?period=week|month`: spent, used, gap, change vs previous period
-- [ ] `GET /api/summary/weekly?weeks=12`
-- [ ] Reporting periods computed in `Europe/Stockholm` with `zoneinfo`; test a week that crosses the DST change
-- [ ] Tests with hand-calculated numbers for spent/used/gap
-- [ ] Test the price backfill and that old totals do not change after a price change
+- [x] `GET /api/events` with filters `type`, `product_id` and cursor pagination
+- [x] `POST /api/events/{id}/revert` (sets `reverted_at`; refuses if the revert would make stock negative, or decide the rule and document it)
+- [x] `GET /api/summary?period=week|month`: spent, used, gap, change vs previous period
+- [x] `GET /api/summary/weekly?weeks=12`
+- [x] Reporting periods computed in `Europe/Stockholm` with `zoneinfo`; test a week that crosses the DST change
+- [x] Tests with hand-calculated numbers for spent/used/gap
+- [x] Test the price backfill and that old totals do not change after a price change
 
 **Done when:** all endpoints are visible in `/docs`, and the totals tests match numbers you calculated by hand.
 
@@ -80,9 +80,9 @@ Commit style: `feat:`, `fix:`, `test:`, `docs:`, `chore:`. No AI references or c
 
 ## 4. Fake data
 
-- [ ] `tools/fake_scan.py`: posts a week of realistic scans (generates UUIDs and timestamps)
-- [ ] Includes known and unknown items, an OUT with no stock, a duplicate, an undo
-- [ ] Option to wipe and reseed the dev database
+- [x] `tools/fake_scan.py`: posts a week of realistic scans (generates UUIDs and timestamps)
+- [x] Includes known and unknown items, an OUT with no stock, a duplicate, an undo
+- [x] Refuses to run twice into the same database unless --force; reset is `rm fridged.db*` plus `alembic upgrade head`
 
 **Done when:** one command gives you a database that makes every page look realistic.
 
