@@ -170,19 +170,25 @@ class Backend:
         return len(body)
 
 
-def at(day: datetime, hour: int, minute: int, rng: random.Random) -> datetime:
-    """A local timestamp on ``day``, near the given time."""
-    return datetime.combine(day.date(), time(hour, minute), tzinfo=ZONE) + timedelta(
+def at(
+    day: datetime, hour: int, minute: int, rng: random.Random, *, ceiling: datetime
+) -> datetime:
+    """A local timestamp on ``day`` near the given time, never later than ``ceiling``.
+
+    The ceiling matters for the week in progress: its shopping day may still
+    be ahead, and a scan dated in the future would count towards a period that
+    has not happened yet.
+    """
+    moment = datetime.combine(day.date(), time(hour, minute), tzinfo=ZONE) + timedelta(
         minutes=rng.randint(-20, 20)
     )
+    return min(moment, ceiling - timedelta(minutes=rng.randint(5, 150)))
 
 
 def seed(backend: Backend, weeks: int, rng: random.Random, today: datetime) -> None:
     """Scan a household's groceries for the past ``weeks`` weeks."""
     # Give every item its check digit once, up front.
-    products = [
-        item._replace(barcode=with_check_digit(item.barcode)) for item in CATALOGUE
-    ]
+    products = [item._replace(barcode=with_check_digit(item.barcode)) for item in CATALOGUE]
     # How many packages the fridge holds, mirroring the backend's own count.
     stock: dict[str, int] = {item.barcode: 0 for item in products}
     known: set[str] = set()
@@ -190,24 +196,25 @@ def seed(backend: Backend, weeks: int, rng: random.Random, today: datetime) -> N
     first_monday -= timedelta(days=first_monday.weekday())
 
     for week in range(weeks):
-        monday = datetime.combine(
-            first_monday + timedelta(weeks=week), time(9), tzinfo=ZONE
-        )
+        monday = datetime.combine(first_monday + timedelta(weeks=week), time(9), tzinfo=ZONE)
 
         # The very first week starts with a stocktake: what was already in the
         # fridge before any of this was being tracked. It is not spending.
         if week == 0:
             for item in products[:5]:
-                body = backend.scan(item.barcode, "stocktake", at(monday, 10, 0, rng))
+                body = backend.scan(
+                    item.barcode, "stocktake", at(monday, 10, 0, rng, ceiling=today)
+                )
                 stock[item.barcode] += 1
                 _register_if_wanted(backend, body, item, known)
 
-        # The weekly shop, on Saturday afternoon.
-        shopping_day = monday + timedelta(days=SHOPPING_WEEKDAY - monday.weekday())
+        # The weekly shop, on Saturday afternoon. In the week in progress that
+        # day may still be ahead, so the shop happens today instead.
+        shopping_day = min(monday + timedelta(days=SHOPPING_WEEKDAY - monday.weekday()), today)
         for item in products:
             if rng.random() > item.buy_chance:
                 continue
-            body = backend.scan(item.barcode, "in", at(shopping_day, 16, 30, rng))
+            body = backend.scan(item.barcode, "in", at(shopping_day, 16, 30, rng, ceiling=today))
             stock[item.barcode] += 1
             _register_if_wanted(backend, body, item, known)
 
@@ -221,7 +228,9 @@ def seed(backend: Backend, weeks: int, rng: random.Random, today: datetime) -> N
             for barcode in available[: rng.randint(0, 3)]:
                 if sum(stock.values()) <= KEEP_IN_FRIDGE:
                     break
-                backend.scan(barcode, "out", at(day, rng.choice([8, 12, 18]), 0, rng))
+                backend.scan(
+                    barcode, "out", at(day, rng.choice([8, 12, 18]), 0, rng, ceiling=today)
+                )
                 stock[barcode] -= 1
 
 
@@ -248,13 +257,13 @@ def add_edge_cases(backend: Backend, rng: random.Random, today: datetime) -> Non
 
     # Something scanned out that was never scanned in: the backend records no
     # event and the product lands in the unknown register.
-    backend.scan(with_check_digit("730199999999"), "out", at(yesterday, 19, 0, rng))
+    backend.scan(with_check_digit("730199999999"), "out", at(yesterday, 19, 0, rng, ceiling=today))
 
     # A scan the device sent twice after a lost reply.
     repeated = str(uuid.uuid4())
     barcode = with_check_digit(CATALOGUE[0].barcode)
-    backend.scan(barcode, "in", at(yesterday, 20, 0, rng), event_id=repeated)
-    backend.scan(barcode, "in", at(yesterday, 20, 0, rng), event_id=repeated)
+    backend.scan(barcode, "in", at(yesterday, 20, 0, rng, ceiling=today), event_id=repeated)
+    backend.scan(barcode, "in", at(yesterday, 20, 0, rng, ceiling=today), event_id=repeated)
 
     # A scan undone with the FT:UNDO card.
     if backend.event_ids:
