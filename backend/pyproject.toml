@@ -17,7 +17,7 @@ requires-python = ">=3.11"
 dependencies = [
     "fastapi",            # the web framework
     "uvicorn",            # the server that runs FastAPI
-    "sqlalchemy>=2.0",    # ORM (Object-Relational Mapping): tables as Python classes (classes = tables, properties = columns, objects = rows)
+    "sqlalchemy>=2.1.10",    # ORM (Object-Relational Mapping): tables as Python classes (classes = tables, properties = columns, objects = rows)
     "alembic",            # database migrations
     "pydantic-settings",  # reads settings from environment variables
 ]
